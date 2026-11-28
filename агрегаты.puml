@@ -8,7 +8,7 @@ skinparam nodesep 32
 hide circle
 hide empty members
 
-package "User aggregate · users" as UserAggregate {
+package "User aggregate · users" <<Ограниченный контекст>> as UserAggregate {
   class UserRepository {
     - users
   }
@@ -20,7 +20,7 @@ package "User aggregate · users" as UserAggregate {
   UserRepository o-- User
 }
 
-package "Group aggregate · groups" as GroupAggregate {
+package "Group aggregate · groups" <<Ограниченный контекст>> as GroupAggregate {
   class Group <<Корень агрегата>> {
     - groupId: GroupId
     - name: String
@@ -29,7 +29,7 @@ package "Group aggregate · groups" as GroupAggregate {
   }
 }
 
-package "Channel aggregate · channels" as ChannelAggregate {
+package "Channel aggregate · channels" <<Ограниченный контекст>> as ChannelAggregate {
   class Channel <<Корень агрегата>> {
     - channelId: ChannelId
     - name: String
@@ -38,7 +38,7 @@ package "Channel aggregate · channels" as ChannelAggregate {
   }
 }
 
-package "Message aggregate · messages" as MessageAggregate {
+package "Message aggregate · messages" <<Ограниченный контекст>> as MessageAggregate {
   class MessageRepository {
     - messages
   }

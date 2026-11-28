@@ -7,12 +7,16 @@ skinparam nodesep 70
 skinparam ranksep 50
 skinparam shadowing false
 
+interface Observer <<Наблюдатель>> {
+  + Notify(message: Message): void
+}
+
 enum UserStatus {
   Active
   Banned
 }
 
-class User {
+class User <<Наблюдатель>> {
   - userId: UserId
   - login: String
   - passwordHash: String
@@ -21,9 +25,12 @@ class User {
   + CheckPassword(password: String): bool
   + IsActive(): bool
   + Ban(): void
+  + Notify(message: Message): void
 }
 
-class UserRepository {
+Observer <|.. User
+
+class UserRepository <<Репозиторий>> {
   - users: Dictionary<String, User>
   + FindByLogin(login: String): User
   + Exists(login: String): bool
@@ -72,7 +79,7 @@ PersonalMessage --> "1" User : receiver
 GroupMessage --> "1" Group : group
 ChannelPost --> "1" Channel : channel
 
-class MessageRepository {
+class MessageRepository <<Репозиторий>> {
   - messages: List<Message>
   - users: UserRepository
   + MessageRepository(users: UserRepository)
@@ -85,8 +92,9 @@ class MessageRepository {
 
 MessageRepository o-- "0..*" Message : messages
 MessageRepository --> UserRepository : users
+MessageRepository ..> Observer : уведомляет\nполучателя (Notify)
 
-class Group {
+class Group <<Субъект>> {
   - groupId: GroupId
   - name: String
   - admin: User
@@ -102,8 +110,9 @@ class Group {
 Group "1" o-- "1..*" User : участники
 Group --> "1" User : администратор
 Group "1" o-- "0..*" GroupMessage : история
+Group ..> Observer : уведомляет всех\nучастников (Notify)
 
-class Channel {
+class Channel <<Субъект>> {
   - channelId: ChannelId
   - name: String
   - admins: List<User>
@@ -120,5 +129,15 @@ class Channel {
 Channel "1" o-- "0..*" User : подписчики
 Channel "1" o-- "1..*" User : администраторы (авторы)
 Channel "1" o-- "0..*" ChannelPost : лента
+Channel ..> Observer : уведомляет всех\nподписчиков (Notify)
+
+note right of Observer
+  Паттерн «Наблюдатель»: Group/Channel/
+  MessageRepository (субъекты) рассылают
+  Notify() всем заинтересованным User
+  (наблюдателям) при новом сообщении —
+  не завязываясь на то, как каждый
+  User получает уведомление.
+end note
 
 @enduml
