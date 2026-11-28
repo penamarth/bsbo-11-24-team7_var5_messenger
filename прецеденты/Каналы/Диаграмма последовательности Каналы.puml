@@ -1,0 +1,26 @@
+@startuml
+autonumber
+actor "Admin" as A
+actor "Subscriber" as S
+participant "channel:Channel" as C
+
+A -> C : new Channel(name, admin)
+activate C
+S -> C : Subscribe(subscriber)
+C -> C : IsSubscriber(subscriber)
+deactivate C
+
+A -> C : Publish(admin, text)
+activate C
+C -> C : IsAdmin(admin)
+create "post:ChannelPost" as P
+C -> P : new ChannelPost(admin, text, channel)
+P --> S : публикация доставлена подписчику
+deactivate C
+
+S -> C : Unsubscribe(subscriber)
+activate C
+C -> C : удалить subscriber из подписчиков
+deactivate C
+
+@enduml

@@ -1,0 +1,28 @@
+@startuml
+autonumber
+actor "Sender" as S
+actor "Receiver" as R
+participant ":MessageRepository" as MR
+participant "message:PersonalMessage" as M
+
+S -> MR : SendPersonalMessage(sender, receiver, text)
+activate MR
+MR -> MR : receiver.IsActive()
+create M
+MR -> M : new PersonalMessage(sender, receiver, text)
+MR -> MR : Add(message)
+alt получатель онлайн
+  MR -> M : MarkDelivered()
+  M --> R : сообщение доставлено\n'' уведомление ''
+end
+MR --> S : message
+deactivate MR
+
+note over S, R
+  Отмена (пока не доставлено):
+  Sender -> MessageRepository : CancelMessage(messageId, sender)
+  MessageRepository -> message : IsSentBy(sender)
+  MessageRepository -> message : status = Cancelled
+end note
+
+@enduml

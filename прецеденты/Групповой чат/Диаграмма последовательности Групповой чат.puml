@@ -1,0 +1,28 @@
+@startuml
+autonumber
+actor "Admin" as A
+actor "Member" as M1
+actor "NewMember" as M2
+participant "group:Group" as G
+
+A -> G : new Group(name, admin)
+activate G
+A -> G : AddMember(admin, M1)
+A -> G : AddMember(admin, M2)
+deactivate G
+
+M1 -> G : SendMessage(M1, text)
+activate G
+G -> G : IsMember(M1)
+create "msg:GroupMessage" as MSG
+G -> MSG : new GroupMessage(M1, text, group)
+MSG --> M2 : сообщение видно участнику
+deactivate G
+
+A -> G : RemoveMember(admin, M2)
+activate G
+G -> G : actor == admin?
+G -> G : удалить M2 из участников
+deactivate G
+
+@enduml
