@@ -52,7 +52,7 @@ package "Session aggregate · sessions" as SessionPkg {
     + SessionManager(subscribers: SubscriberRepository, messages: MessageRepository)
     + Login(login: String, password: String): Session
     + Connect(subscriber: Subscriber): Session
-    + Disconnect(subscriber: Subscriber): void
+    + Disconnect(login: String): void
     + IsOnline(login: String): bool
     + GetSession(login: String): Session
   }
