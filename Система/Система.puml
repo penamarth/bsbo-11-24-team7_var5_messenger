@@ -6,97 +6,90 @@ skinparam linetype ortho
 skinparam nodesep 70
 skinparam ranksep 50
 skinparam shadowing false
-skinparam packageStyle rectangle
 
-package "Subscriber aggregate · subscribers" as SubscriberPkg {
-  enum SubscriberStatus {
-    Active
-    Annulled
-  }
-
-  class Subscriber <<Aggregate Root>> {
-    - subscriberId: SubscriberId
-    - login: String
-    - passwordHash: String
-    - status: SubscriberStatus
-    + Subscriber(login: String, passwordHash: String)
-    + CheckPassword(password: String): bool
-    + IsActive(): bool
-    + Annul(): void
-  }
-
-  class SubscriberRepository {
-    - subscribers: Dictionary<String, Subscriber>
-    + FindByLogin(login: String): Subscriber
-    + Exists(login: String): bool
-    + Add(subscriber: Subscriber): void
-  }
-
-  SubscriberRepository o-- "0..*" Subscriber : subscribers
-  Subscriber --> SubscriberStatus : status
+enum SubscriberStatus {
+  Active
+  Annulled
 }
 
-package "Session aggregate · sessions" as SessionPkg {
-  class Session <<Aggregate Root>> {
-    - sessionId: SessionId
-    - owner: Subscriber
-    - connectedAt: DateTime
-    + Session(owner: Subscriber)
-    + GetOwner(): Subscriber
-  }
-
-  class SessionManager {
-    - activeSessions: Dictionary<String, Session>
-    - subscribers: SubscriberRepository
-    - messages: MessageRepository
-    + SessionManager(subscribers: SubscriberRepository, messages: MessageRepository)
-    + Login(login: String, password: String): Session
-    + Connect(subscriber: Subscriber): Session
-    + Disconnect(login: String): void
-    + IsOnline(login: String): bool
-    + GetSession(login: String): Session
-  }
-
-  SessionManager o-- "0..*" Session : activeSessions
-  Session --> "1" Subscriber : owner
+class Subscriber {
+  - subscriberId: SubscriberId
+  - login: String
+  - passwordHash: String
+  - status: SubscriberStatus
+  + Subscriber(login: String, passwordHash: String)
+  + CheckPassword(password: String): bool
+  + IsActive(): bool
+  + Annul(): void
 }
 
-package "Message aggregate · messages" as MessagePkg {
-  enum MessageStatus {
-    Pending
-    Delivered
-    Cancelled
-  }
-
-  class Message <<Aggregate Root>> {
-    - messageId: MessageId
-    - sender: Subscriber
-    - receiver: Subscriber
-    - text: String
-    - timestamp: DateTime
-    - status: MessageStatus
-    + Message(sender: Subscriber, receiver: Subscriber, text: String)
-    + MarkDelivered(): void
-    + CanBeCancelled(): bool
-    + Cancel(): void
-    + IsSentBy(subscriber: Subscriber): bool
-  }
-
-  class MessageRepository {
-    - messages: List<Message>
-    - subscribers: SubscriberRepository
-    - sessions: SessionManager
-    + MessageRepository(subscribers: SubscriberRepository, sessions: SessionManager)
-    + SendMessage(sender: Subscriber, receiverLogin: String, text: String): Message
-    + CancelMessage(messageId: MessageId, requester: Subscriber): void
-    + Add(message: Message): void
-    + FindById(messageId: MessageId): Message
-    + GetPendingFor(login: String): List<Message>
-  }
-
-  MessageRepository o-- "0..*" Message : messages
-  Message --> MessageStatus : status
+class SubscriberRepository {
+  - subscribers: Dictionary<String, Subscriber>
+  + FindByLogin(login: String): Subscriber
+  + Exists(login: String): bool
+  + Add(subscriber: Subscriber): void
 }
+
+SubscriberRepository o-- "0..*" Subscriber : subscribers
+Subscriber --> SubscriberStatus : status
+
+class Session {
+  - sessionId: SessionId
+  - owner: Subscriber
+  - connectedAt: DateTime
+  + Session(owner: Subscriber)
+  + GetOwner(): Subscriber
+}
+
+class SessionManager {
+  - activeSessions: Dictionary<String, Session>
+  - subscribers: SubscriberRepository
+  - messages: MessageRepository
+  + SessionManager(subscribers: SubscriberRepository, messages: MessageRepository)
+  + Login(login: String, password: String): Session
+  + Connect(subscriber: Subscriber): Session
+  + Disconnect(login: String): void
+  + IsOnline(login: String): bool
+  + GetSession(login: String): Session
+}
+
+SessionManager o-- "0..*" Session : activeSessions
+Session --> "1" Subscriber : owner
+
+enum MessageStatus {
+  Pending
+  Delivered
+  Cancelled
+}
+
+class Message {
+  - messageId: MessageId
+  - sender: Subscriber
+  - receiver: Subscriber
+  - text: String
+  - timestamp: DateTime
+  - status: MessageStatus
+  + Message(sender: Subscriber, receiver: Subscriber, text: String)
+  + MarkDelivered(): void
+  + CanBeCancelled(): bool
+  + Cancel(): void
+  + IsSentBy(subscriber: Subscriber): bool
+}
+
+class MessageRepository {
+  - messages: List<Message>
+  - subscribers: SubscriberRepository
+  - sessions: SessionManager
+  + MessageRepository(subscribers: SubscriberRepository, sessions: SessionManager)
+  + SendMessage(sender: Subscriber, receiverLogin: String, text: String): Message
+  + CancelMessage(messageId: MessageId, requester: Subscriber): void
+  + Add(message: Message): void
+  + FindById(messageId: MessageId): Message
+  + GetPendingFor(login: String): List<Message>
+}
+
+MessageRepository o-- "0..*" Message : messages
+Message --> MessageStatus : status
 
 Message --> "1" Subscriber : sender
 Message --> "1" Subscriber : receiver
