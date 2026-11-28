@@ -1,0 +1,77 @@
+@startuml
+title UC3. Send Message
+hide footbox
+skinparam noteBackgroundColor #FFF4B8
+legend
+  Жёлтые пометки — пояснения на русском, весь остальной текст диаграммы на английском.
+endlegend
+
+actor "Sender" as Actor
+participant MessageRepository
+participant SessionManager
+participant SubscriberRepository
+participant "receiver:Subscriber" as Receiver
+participant "message:Message" as Msg
+
+Actor -> MessageRepository : SendMessage(sender, receiverLogin, text)
+activate MessageRepository
+
+MessageRepository -> SessionManager : IsOnline(sender.Login)
+activate SessionManager
+SessionManager --> MessageRepository : true
+deactivate SessionManager
+note over MessageRepository, SessionManager
+  Отправлять сообщения может только
+  подключённый абонент (ПРАВ1).
+end note
+opt IsOnline(sender.Login) == false
+    MessageRepository --> Actor : ошибка "отправитель не подключён"
+end
+
+MessageRepository -> SubscriberRepository : FindByLogin(receiverLogin)
+activate SubscriberRepository
+SubscriberRepository --> MessageRepository : receiver
+deactivate SubscriberRepository
+opt receiver == null
+    MessageRepository --> Actor : ошибка "получатель не найден"
+end
+
+MessageRepository -> Receiver : IsActive()
+activate Receiver
+Receiver --> MessageRepository : true
+deactivate Receiver
+opt receiver.IsActive() == false
+    MessageRepository --> Actor : ошибка "получатель аннулирован" (ПРАВ3)
+end
+
+create Msg
+MessageRepository -> Msg : new Message(sender, receiver, text)
+activate Msg
+Msg --> MessageRepository : message
+deactivate Msg
+note over Msg
+  Новое сообщение создаётся
+  со статусом Pending.
+end note
+
+MessageRepository -> MessageRepository : Add(message)
+
+MessageRepository -> SessionManager : IsOnline(receiverLogin)
+activate SessionManager
+SessionManager --> MessageRepository : isReceiverOnline
+deactivate SessionManager
+
+opt isReceiverOnline == true
+    MessageRepository -> Msg : MarkDelivered()
+    activate Msg
+    deactivate Msg
+end
+note over MessageRepository, Msg
+  Если получатель офлайн, сообщение остаётся
+  Pending до его следующего входа (ПРАВ4).
+end note
+
+MessageRepository --> Actor : message
+deactivate MessageRepository
+
+@enduml

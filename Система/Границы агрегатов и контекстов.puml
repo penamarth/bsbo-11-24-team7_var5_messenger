@@ -1,0 +1,57 @@
+@startuml
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam groupInheritance 2
+skinparam ranksep 42
+skinparam nodesep 32
+hide circle
+hide empty members
+
+package "Subscriber aggregate · subscribers" as SubscriberAggregate {
+  class SubscriberRepository {
+    - subscribers
+  }
+  class Subscriber <<Корень агрегата>> {
+    - subscriberId: SubscriberId
+    - login: String
+    - passwordHash: String
+    - status: SubscriberStatus
+  }
+  SubscriberRepository o-- Subscriber
+}
+
+package "Session aggregate · sessions" as SessionAggregate {
+  class SessionManager {
+    - activeSessions
+  }
+  class Session <<Корень агрегата>> {
+    - sessionId: SessionId
+    - owner: Subscriber
+    - connectedAt: DateTime
+  }
+  SessionManager o-- Session
+  Session --> Subscriber : ссылается на
+}
+
+package "Message aggregate · messages" as MessageAggregate {
+  class MessageRepository {
+    - messages
+  }
+  class Message <<Корень агрегата>> {
+    - messageId: MessageId
+    - sender: Subscriber
+    - receiver: Subscriber
+    - text: String
+    - timestamp: DateTime
+    - status: MessageStatus
+  }
+  MessageRepository o-- Message
+  Message --> Subscriber : sender / receiver
+  Message --> Session : требует активную сессию получателя
+}
+
+SubscriberAggregate ---> SessionAggregate : Партнёрство
+SessionAggregate ---> MessageAggregate : Партнёрство
+
+@enduml

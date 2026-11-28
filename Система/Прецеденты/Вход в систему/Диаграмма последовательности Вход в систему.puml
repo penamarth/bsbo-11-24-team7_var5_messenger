@@ -1,0 +1,80 @@
+@startuml
+title UC1. Login
+hide footbox
+skinparam noteBackgroundColor #FFF4B8
+legend
+  Жёлтые пометки — пояснения на русском, весь остальной текст диаграммы на английском.
+endlegend
+
+actor "Subscriber" as Actor
+participant SessionManager
+participant SubscriberRepository
+participant "subscriber:Subscriber" as Subj
+participant MessageRepository
+participant "message:Message" as Msg
+
+Actor -> SessionManager : Login(login, password)
+activate SessionManager
+
+SessionManager -> SubscriberRepository : FindByLogin(login)
+activate SubscriberRepository
+SubscriberRepository --> SessionManager : subscriber
+deactivate SubscriberRepository
+note over SessionManager, SubscriberRepository
+  Если абонент с таким логином не найден,
+  операция прерывается с общей ошибкой входа.
+end note
+
+SessionManager -> Subj : IsActive()
+activate Subj
+Subj --> SessionManager : true
+deactivate Subj
+opt subscriber.IsActive() == false
+  SessionManager --> Actor : ошибка "доступ отозван" (ПРАВ3)
+end
+
+SessionManager -> Subj : CheckPassword(password)
+activate Subj
+Subj --> SessionManager : true
+deactivate Subj
+note over SessionManager, Subj
+  Неверный пароль даёт ту же ошибку,
+  что и несуществующий логин.
+end note
+opt CheckPassword() == false
+  SessionManager --> Actor : ошибка "неверный логин или пароль"
+end
+
+SessionManager -> SessionManager : IsOnline(login)
+opt IsOnline(login) == true
+  SessionManager --> Actor : ошибка "уже есть активная сессия" (ПРАВ5)
+end
+
+SessionManager -> SessionManager : Connect(subscriber)
+activate SessionManager
+create "session:Session" as Sess
+SessionManager -> Sess : new Session(subscriber)
+activate Sess
+Sess --> SessionManager : session
+deactivate Sess
+deactivate SessionManager
+
+SessionManager -> MessageRepository : GetPendingFor(login)
+activate MessageRepository
+MessageRepository --> SessionManager : pendingMessages
+deactivate MessageRepository
+
+loop для каждого message в pendingMessages
+    SessionManager -> Msg : MarkDelivered()
+    activate Msg
+    deactivate Msg
+end
+note over SessionManager, Msg
+  Каждое отложенное сообщение переходит
+  из Pending в Delivered (ПРАВ4).
+end note
+
+SessionManager --> Actor : session, pendingMessages
+deactivate SessionManager
+
+@enduml
