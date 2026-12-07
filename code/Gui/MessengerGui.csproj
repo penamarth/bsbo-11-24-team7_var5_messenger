@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Messenger.Gui</RootNamespace>
+    <AssemblyName>MessengerGui</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      Доменная логика (пользователи, сообщения, группы, каналы, наблюдатель)
+      переиспользуется напрямую из консольного проекта (../Messenger.csproj) —
+      те же файлы, та же проверенная логика и бизнес-правила, без копирования.
+      Console-UI (Application/, Program.cs) сюда не подключается — у GUI
+      свой собственный интерфейс.
+    -->
+    <Compile Include="..\Observers\**\*.cs" Link="Domain\Observers\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\Users\**\*.cs" Link="Domain\Users\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\Messages\**\*.cs" Link="Domain\Messages\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\Groups\**\*.cs" Link="Domain\Groups\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\Channels\**\*.cs" Link="Domain\Channels\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\UI\ConsolePanes.cs" Link="Domain\UI\ConsolePanes.cs" />
+  </ItemGroup>
+
+</Project>
